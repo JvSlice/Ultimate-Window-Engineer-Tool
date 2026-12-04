@@ -23,7 +23,7 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/"
+      - run: flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/" --dart-define=POSTHOG_API_KEY=${{ vars.POSTHOG_API_KEY }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
