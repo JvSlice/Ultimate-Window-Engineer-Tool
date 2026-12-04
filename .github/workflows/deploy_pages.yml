@@ -27,8 +27,25 @@ jobs:
         env:
           POSTHOG_API_KEY: ${{ vars.POSTHOG_API_KEY }}
         run: |
-          flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/" --dart-define=POSTHOG_API_KEY="$POSTHOG_API_KEY"
-          python3 -c 'import os; from pathlib import Path; path = Path("build/web/index.html"); html = path.read_text(); marker = "__POSTHOG_API_KEY__"; assert html.count(marker) == 1; path.write_text(html.replace(marker, os.environ["POSTHOG_API_KEY"]))'
+          flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/" --web-content-hash --dart-define=POSTHOG_API_KEY="$POSTHOG_API_KEY"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("build/web/index.html")
+          html = path.read_text()
+          token_marker = "__POSTHOG_API_KEY__"
+          bootstrap_tag = 'src="flutter_bootstrap.js"'
+          assert html.count(token_marker) == 1
+          assert html.count(bootstrap_tag) == 1
+          html = html.replace(token_marker, os.environ["POSTHOG_API_KEY"])
+          build_id = os.environ["GITHUB_SHA"]
+          html = html.replace(
+              bootstrap_tag,
+              'src="flutter_bootstrap.js?build=' + build_id + '"',
+          )
+          path.write_text(html)
+          PY
 
       - uses: actions/upload-pages-artifact@v3
         with:
