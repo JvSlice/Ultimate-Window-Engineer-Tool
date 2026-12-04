@@ -23,7 +23,12 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/" --dart-define=POSTHOG_API_KEY=${{ vars.POSTHOG_API_KEY }}
+      - name: Build Flutter web
+        env:
+          POSTHOG_API_KEY: ${{ vars.POSTHOG_API_KEY }}
+        run: |
+          flutter build web --release --base-href "/Ultimate-Window-Engineer-Tool/" --dart-define=POSTHOG_API_KEY="$POSTHOG_API_KEY"
+          python3 -c 'import os; from pathlib import Path; path = Path("build/web/index.html"); html = path.read_text(); marker = "__POSTHOG_API_KEY__"; assert html.count(marker) == 1; path.write_text(html.replace(marker, os.environ["POSTHOG_API_KEY"]))'
 
       - uses: actions/upload-pages-artifact@v3
         with:
