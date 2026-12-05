@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:ultimate_window_engineer_tool/conversions/area_conversion.dart';
 import 'package:ultimate_window_engineer_tool/conversions/unit_conversions.dart';
 
 import 'search_models.dart';
@@ -350,12 +351,12 @@ class MainMenuSearchEngine {
     if (query.trim().isEmpty) return null;
 
     final numericPattern = RegExp(
-      r'^\s*([-+]?\d*\.?\d+)\s*([A-Za-z°µΩ²³/·.\-\s/]+?)\s*(?:to|into|->|→)\s*([A-Za-z°µΩ²³/·.\-\s/]+)\s*$',
+      r'^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*([A-Za-z0-9°µΩ²³/·.\-\s/]+?)\s*(?:to|into|->|→)\s*([A-Za-z0-9°µΩ²³/·.\-\s/]+)\s*$',
       caseSensitive: false,
     );
 
     final noValuePattern = RegExp(
-      r'^\s*([A-Za-z°µΩ²³/·.\-\s/]+?)\s*(?:to|into|->|→)\s*([A-Za-z°µΩ²³/·.\-\s/]+)\s*$',
+      r'^\s*([A-Za-z0-9°µΩ²³/·.\-\s/]+?)\s*(?:to|into|->|→)\s*([A-Za-z0-9°µΩ²³/·.\-\s/]+)\s*$',
       caseSensitive: false,
     );
 
@@ -366,6 +367,17 @@ class MainMenuSearchEngine {
       final toRaw = numericMatch.group(3)!;
 
       if (input == null) return null;
+
+      final areaFrom = findAreaUnit(fromRaw);
+      final areaTo = findAreaUnit(toRaw);
+      if (areaFrom != null && areaTo != null) {
+        final output = formatAreaValue(convertArea(input, areaFrom, areaTo));
+        return ConversionMatch(
+          title:
+              '${formatAreaValue(input)} ${_prettyUnit(fromRaw)} → $output ${areaTo.symbol}',
+          subtitle: 'Area conversion • tap to open Convert It',
+        );
+      }
 
       final resolved = _resolveConversionTool(fromRaw, toRaw);
       if (resolved == null) return null;
@@ -382,6 +394,15 @@ class MainMenuSearchEngine {
     if (noValueMatch != null) {
       final fromRaw = noValueMatch.group(1)!;
       final toRaw = noValueMatch.group(2)!;
+
+      final areaFrom = findAreaUnit(fromRaw);
+      final areaTo = findAreaUnit(toRaw);
+      if (areaFrom != null && areaTo != null) {
+        return ConversionMatch(
+          title: 'Open Area conversion (${areaFrom.symbol} → ${areaTo.symbol})',
+          subtitle: 'Matched area units • tap to open Convert It',
+        );
+      }
 
       final resolved = _resolveConversionTool(fromRaw, toRaw);
       if (resolved == null) return null;

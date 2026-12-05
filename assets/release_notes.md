@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.11
+
+Released: 2026-12-04
+
+Build: 12
+
+### Added
+
+* Expanded the Area converter with direct conversions across imperial, metric, land, and engineering area units.
+
 ## v1.0.10
 
 Released: 2026-11-17

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'area_conversion.dart';
+
 enum ConversionCategory {
   pressureAir,
   length,
@@ -57,6 +59,7 @@ class ConversionTool {
   final List<String> aliases;
   final int decimalPlaces;
   final bool trimTrailingZeros;
+  final String Function(double value, String unit)? formatResult;
   final double Function(double input) toFn;
   final double Function(double input) fromFn;
 
@@ -68,6 +71,7 @@ class ConversionTool {
     this.aliases = const [],
     this.decimalPlaces = 3,
     this.trimTrailingZeros = false,
+    this.formatResult,
     required this.toFn,
     required this.fromFn,
   });
@@ -75,6 +79,9 @@ class ConversionTool {
   String convert(Direction direction, double input) {
     final value = direction == Direction.to ? toFn(input) : fromFn(input);
     final unit = direction == Direction.to ? toUnit : fromUnit;
+    final formatter = formatResult;
+    if (formatter != null) return formatter(value, unit);
+
     var formatted = value.toStringAsFixed(decimalPlaces);
     if (trimTrailingZeros) {
       formatted = formatted.replaceFirst(RegExp(r'\.?0+$'), '');
@@ -241,38 +248,7 @@ final List<ConversionTool> conversionTools = [
   ),
 
   // ---------------- Area ----------------
-  ConversionTool(
-    label: "Square Inches ↔ Square Centimeters",
-    category: ConversionCategory.area,
-    toUnit: "cm²",
-    fromUnit: "in²",
-    toFn: (input) => input * 6.4516,
-    fromFn: (input) => input / 6.4516,
-  ),
-  ConversionTool(
-    label: "Square Feet ↔ Square Meters",
-    category: ConversionCategory.area,
-    toUnit: "m²",
-    fromUnit: "ft²",
-    toFn: (input) => input * 0.092903,
-    fromFn: (input) => input / 0.092903,
-  ),
-  ConversionTool(
-    label: "Square Meters ↔ Square Yards",
-    category: ConversionCategory.area,
-    toUnit: "yd²",
-    fromUnit: "m²",
-    toFn: (input) => input * 1.19599,
-    fromFn: (input) => input / 1.19599,
-  ),
-  ConversionTool(
-    label: "Acres ↔ Square Feet",
-    category: ConversionCategory.area,
-    toUnit: "ft²",
-    fromUnit: "acres",
-    toFn: (input) => input * 43560.0,
-    fromFn: (input) => input / 43560.0,
-  ),
+  ...buildAreaConversionTools(),
 
   // ---------------- Mass / Force ----------------
   ConversionTool(
@@ -687,3 +663,43 @@ final List<ConversionTool> conversionTools = [
     fromFn: (input) => input / 0.112985,
   ),
 ];
+
+List<ConversionTool> buildAreaConversionTools() {
+  final units = [
+    AreaUnit.squareFeet,
+    AreaUnit.squareInches,
+    ...AreaUnit.values.where(
+      (unit) =>
+          unit != AreaUnit.squareFeet && unit != AreaUnit.squareInches,
+    ),
+  ];
+  final tools = <ConversionTool>[];
+
+  for (var fromIndex = 0; fromIndex < units.length; fromIndex++) {
+    for (var toIndex = fromIndex + 1; toIndex < units.length; toIndex++) {
+      final from = units[fromIndex];
+      final to = units[toIndex];
+      tools.add(
+        ConversionTool(
+          label: '${from.label} ↔ ${to.label}',
+          category: ConversionCategory.area,
+          toUnit: to.symbol,
+          fromUnit: from.symbol,
+          aliases: [
+            from.label,
+            from.symbol,
+            ...from.aliases,
+            to.label,
+            to.symbol,
+            ...to.aliases,
+          ],
+          formatResult: (value, unit) => '${formatAreaValue(value)} $unit',
+          toFn: (input) => convertArea(input, from, to),
+          fromFn: (input) => convertArea(input, to, from),
+        ),
+      );
+    }
+  }
+
+  return tools;
+}

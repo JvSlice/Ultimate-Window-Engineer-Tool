@@ -1,5 +1,6 @@
 import '../../app_theme.dart';
 import '../../convert_it_page.dart';
+import '../../conversions/area_conversion.dart';
 import '../../conversions/unit_conversions.dart';
 import '../../fabricate_it_page.dart';
 import '../../fun_links_page.dart';
@@ -1152,9 +1153,30 @@ List<SearchEntry> buildSearchRegistry(AppThemeController themeController) {
 }
 
 List<SearchEntry> _conversionSearchEntries() {
-  final entries = <SearchEntry>[];
+  final areaTerms = AreaUnit.values
+      .expand((unit) => [unit.label, unit.symbol, ...unit.aliases])
+      .toSet()
+      .toList(growable: false);
+  final entries = <SearchEntry>[
+    SearchEntry(
+      title: 'Area',
+      category: 'Conversion',
+      description:
+          'Directly convert between imperial, metric, land, and engineering area units.',
+      tags: ['area', 'square area', ...areaTerms],
+      aliases: areaTerms,
+      exactTerms: ['area', ...areaTerms],
+      routeId: 'conversion.area',
+      resultType: 'conversion',
+      priority: 28,
+      builder: (_) => const ConverItPage(
+        initialCategory: ConversionCategory.area,
+      ),
+    ),
+  ];
 
   for (final tool in conversionTools) {
+    if (tool.category == ConversionCategory.area) continue;
     entries.add(
       SearchEntry(
         title: tool.label,
