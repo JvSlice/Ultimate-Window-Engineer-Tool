@@ -3,6 +3,7 @@ import '../../convert_it_page.dart';
 import '../../conversions/area_conversion.dart';
 import '../../conversions/unit_conversions.dart';
 import '../../fabricate_it_page.dart';
+import '../../fun/office_prank_page.dart';
 import '../../fun_links_page.dart';
 import '../../settings_page.dart';
 import '../../window_testing_tools_page.dart';
@@ -1119,6 +1120,26 @@ List<SearchEntry> buildSearchRegistry(AppThemeController themeController) {
       aliases: ['fun links'],
       routeId: 'fun-links',
       builder: (_) => const FunLinksPage(),
+    ),
+    SearchEntry(
+      title: OfficePrank.decision.title,
+      category: 'Fun',
+      description:
+          'A magic eight ball for office satire, not engineering advice.',
+      tags: ['fun', 'satire', 'prank', 'eight ball'],
+      aliases: ['magic eight ball', 'magic 8 ball'],
+      routeId: 'fun.decision-advisor',
+      builder: (_) => const OfficePrankPage(prank: OfficePrank.decision),
+    ),
+    SearchEntry(
+      title: OfficePrank.schedule.title,
+      category: 'Fun',
+      description:
+          'A deadline dartboard for office satire, not real scheduling.',
+      tags: ['fun', 'satire', 'prank', 'dartboard'],
+      aliases: ['deadline dartboard', 'project deadline dartboard'],
+      routeId: 'fun.schedule-estimator',
+      builder: (_) => const OfficePrankPage(prank: OfficePrank.schedule),
     ),
     SearchEntry(
       title: 'Settings',
