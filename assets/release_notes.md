@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.13
+
+Released: Pending
+
+Build: 14
+
+### Added
+
+* Added Engineering Decision Advisor (a magic eight ball) and Project Schedule Estimator (a deadline dartboard) under FUN?. Both are office satire, not real decision or scheduling tools.
+
 ## v1.0.12
 
 Released: 2026-12-17
