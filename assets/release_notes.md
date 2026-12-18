@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.12
+
+Released: 2026-12-17
+
+Build: 13
+
+### Added
+
+* Added two-way bar conversions for PSI, PSF, kPa, Pa, and inches of water column under Convert It > Pressure / Air.
+
 ## v1.0.11
 
 Released: 2026-12-04

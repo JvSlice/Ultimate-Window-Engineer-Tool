@@ -90,6 +90,27 @@ class ConversionTool {
   }
 }
 
+const double _pascalsPerBar = 100000;
+const double _pascalsPerPsi = 6894.75729;
+const double _pascalsPerPsf = 47.88025898;
+
+ConversionTool _barConversion(
+  String displayUnit,
+  String unit,
+  double paPerUnit,
+) {
+  return ConversionTool(
+    label: "bar ↔ $displayUnit",
+    category: ConversionCategory.pressureAir,
+    toUnit: unit,
+    fromUnit: "bar",
+    decimalPlaces: 6,
+    trimTrailingZeros: true,
+    toFn: (input) => input * _pascalsPerBar / paPerUnit,
+    fromFn: (input) => input * paPerUnit / _pascalsPerBar,
+  );
+}
+
 final List<ConversionTool> conversionTools = [
   // ---------------- Pressure / Air ----------------
   ConversionTool(
@@ -161,8 +182,8 @@ final List<ConversionTool> conversionTools = [
     category: ConversionCategory.pressureAir,
     toUnit: "Pa",
     fromUnit: "psf",
-    toFn: (input) => input * 47.88025898,
-    fromFn: (input) => input / 47.88025898,
+    toFn: (input) => input * _pascalsPerPsf,
+    fromFn: (input) => input / _pascalsPerPsf,
   ),
   ConversionTool(
     label: "PSI ↔ kPa",
@@ -177,9 +198,15 @@ final List<ConversionTool> conversionTools = [
     category: ConversionCategory.pressureAir,
     toUnit: "Pa",
     fromUnit: "psi",
-    toFn: (input) => input * 6894.75729,
-    fromFn: (input) => input / 6894.75729,
+    toFn: (input) => input * _pascalsPerPsi,
+    fromFn: (input) => input / _pascalsPerPsi,
   ),
+  _barConversion("PSI", "psi", _pascalsPerPsi),
+  _barConversion("PSF", "psf", _pascalsPerPsf),
+  _barConversion("kPa", "kPa", 1000),
+  _barConversion("Pa", "Pa", 1),
+  // Match the existing inches-of-water to PSF reference.
+  _barConversion("in. w.c.", "in. w.c.", 5.202 * _pascalsPerPsf),
   ConversionTool(
     label: "CFM/ft² ↔ L/min/m²",
     category: ConversionCategory.pressureAir,
@@ -669,8 +696,7 @@ List<ConversionTool> buildAreaConversionTools() {
     AreaUnit.squareFeet,
     AreaUnit.squareInches,
     ...AreaUnit.values.where(
-      (unit) =>
-          unit != AreaUnit.squareFeet && unit != AreaUnit.squareInches,
+      (unit) => unit != AreaUnit.squareFeet && unit != AreaUnit.squareInches,
     ),
   ];
   final tools = <ConversionTool>[];
