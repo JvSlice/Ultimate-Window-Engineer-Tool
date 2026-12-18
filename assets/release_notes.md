@@ -2,7 +2,7 @@
 
 ## v1.0.13
 
-Released: Pending
+Released: 2026-12-18
 
 Build: 14
 
