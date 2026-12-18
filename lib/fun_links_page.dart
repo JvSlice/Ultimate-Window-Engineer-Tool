@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'fun/office_prank_page.dart';
 import 'terminal_scaffold.dart';
 
 class FunLinksPage extends StatelessWidget {
@@ -10,9 +12,8 @@ class FunLinksPage extends StatelessWidget {
 
     if (!await launchUrl(uri, mode: LaunchMode.platformDefault)) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not open: $url')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not open: $url')));
       }
     }
   }
@@ -21,11 +22,11 @@ class FunLinksPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
 
-    Widget funButton(String label, String url) {
+    Widget funButton(String label, VoidCallback onPressed, IconData icon) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: OutlinedButton(
-          onPressed: () => _openLink(context, url),
+          onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: accent, width: 2),
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
@@ -38,12 +39,15 @@ class FunLinksPage extends StatelessWidget {
                   style: TextStyle(color: accent, fontWeight: FontWeight.w800),
                 ),
               ),
-              Icon(Icons.open_in_new, color: accent),
+              Icon(icon, color: accent),
             ],
           ),
         ),
       );
     }
+
+    Widget gameLink(String label, String url) =>
+        funButton(label, () => _openLink(context, url), Icons.open_in_new);
 
     return TerminalScaffold(
       title: "Fun Links",
@@ -52,26 +56,30 @@ class FunLinksPage extends StatelessWidget {
         child: ListView(
           children: [
             Text(
-              "Other projects, games, and experiments.",
+              'Office satire, games, and experiments.',
               style: TextStyle(color: accent.withValues(alpha: 0.75)),
             ),
             const SizedBox(height: 16),
-            funButton(
-              "Revenge of the Wookiee",
-              "https://jvslice.github.io/Revenge-Of-The-Wookiee/",
+            for (final prank in OfficePrank.values)
+              funButton(
+                prank.title,
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OfficePrankPage(prank: prank),
+                  ),
+                ),
+                Icons.chevron_right,
+              ),
+            const SizedBox(height: 8),
+            gameLink(
+              'Revenge of the Wookiee',
+              'https://jvslice.github.io/Revenge-Of-The-Wookiee/',
             ),
-            //funButton(
-           //   "Flight Fight",
-            //  "https://jvslice.github.io/Flight_Fight/",
-            //),
-            funButton(
-              "Holo Chess / Dejarik",
-              "https://jvslice.github.io/HoloChess/",
+            gameLink(
+              'Holo Chess / Dejarik',
+              'https://jvslice.github.io/HoloChess/',
             ),
-            funButton(
-              "Viking Chess",
-              "https://jvslice.github.io/VikingChess/",
-            ),
+            gameLink('Viking Chess', 'https://jvslice.github.io/VikingChess/'),
           ],
         ),
       ),
