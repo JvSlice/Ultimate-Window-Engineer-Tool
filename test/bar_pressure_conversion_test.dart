@@ -43,6 +43,11 @@ void main() {
   });
 
   testWidgets('the pressure converter displays the bar result', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       const MaterialApp(
         home: ConverItPage(initialToolLabel: 'bar ↔ PSI', initialValue: 1),
