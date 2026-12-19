@@ -67,6 +67,10 @@ void main() {
   testWidgets(
     'eight ball reveals a result and reruns without an immediate repeat',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
           home: OfficePrankPage(
@@ -111,6 +115,102 @@ void main() {
     },
   );
 
+  testWidgets('shake opt-in shares the button reveal and detaches on exit', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    VoidCallback? onShake;
+    var count = 0;
+    var stopped = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfficePrankPage(
+          prank: OfficePrank.decision,
+          random: _FixedRandom(0),
+          shakeListener: (callback) async {
+            count++;
+            onShake = callback;
+            return () => stopped++;
+          },
+        ),
+      ),
+    );
+
+    expect(count, 0);
+    await tester.ensureVisible(find.text('Enable Shake'));
+    await tester.tap(find.text('Enable Shake'));
+    await tester.pumpAndSettle();
+    expect(count, 1);
+    expect(find.text('Disable Shake'), findsOneWidget);
+    onShake!();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(OfficePrank.decision.working), findsOneWidget);
+    onShake!(); // A second impulse cannot replace an in-flight result.
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, pending three signatures.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Run Analysis'));
+    await tester.tap(find.text('Run Analysis'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No. The spreadsheet is just formatted convincingly.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Disable Shake'));
+    await tester.tap(find.text('Disable Shake'));
+    await tester.pumpAndSettle();
+    expect(stopped, 1);
+    onShake!();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No. The spreadsheet is just formatted convincingly.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Enable Shake'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    expect(stopped, 2);
+    onShake!();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('blocked motion keeps the reduced-motion button working', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: OfficePrankPage(
+          prank: OfficePrank.decision,
+          random: _FixedRandom(0),
+          shakeListener: (_) async => null,
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('Enable Shake'));
+    await tester.tap(find.text('Enable Shake'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Motion is unavailable. Run Analysis still works.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Run Analysis'));
+    await tester.tap(find.text('Run Analysis'));
+    await tester.pump();
+    expect(find.text('Yes, pending three signatures.'), findsOneWidget);
+    expect(find.text(OfficePrank.decision.working), findsNothing);
+  });
+
   test('search finds both tools with their joke names and labels them Fun', () {
     final registry = buildSearchRegistry(AppThemeController());
     final engine = MainMenuSearchEngine();
@@ -132,14 +232,18 @@ void main() {
     }
   });
 
-  test('next release notes include both pranks', () {
+  test('release notes describe the 8 Ball upgrade and both earlier pranks', () {
     final releases = parseReleaseNotes(
       File('assets/release_notes.md').readAsStringSync(),
     );
-    expect(releases.first.version, 'v1.0.13');
-    expect(releases.first.buildNumber, '14');
+    expect(releases.first.version, 'v1.0.14');
+    expect(releases.first.buildNumber, '15');
     expect(
       releases.first.sections.single.entries.single,
+      contains('enable shake'),
+    );
+    expect(
+      releases[1].sections.single.entries.single,
       contains('Project Schedule Estimator'),
     );
   });

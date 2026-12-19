@@ -3,13 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../terminal_scaffold.dart';
+import 'decision_instrument.dart';
+import 'shake_source.dart';
 
 enum OfficePrank {
   decision(
     title: 'Engineering Decision Advisor',
     action: 'Run Analysis',
-    intro: 'Think of a yes-or-no question. Submit it to the Department of Engineering Judgment.',
-    working: 'Consulting engineering judgment…',
+    intro:
+        'Think of a yes-or-no question. Submit it to the Department of Engineering Judgment.',
+    working: 'Consulting the tolerance stack…',
     disclaimer: 'Office satire. Not engineering advice or approval.',
   ),
   schedule(
@@ -46,6 +49,18 @@ const _decisions = [
   'Yes, if “temporary” means the next ten years.',
 ];
 
+// Short die faces echo the full answers in the accessible result panel.
+const _dieFaces = [
+  'YES.\nPENDING THREE\nSIGNATURES.',
+  'NO.\nNICE SPREADSHEET.',
+  'OUTLOOK\nGOOD.',
+  'ASK AFTER\nLUNCH.',
+  'REPLY\nHAZY.',
+  'PROBABLY.',
+  'CHECK THE\nTOLERANCES.',
+  'YES.\nTEMPORARILY.',
+];
+
 const _wedges = [
   (label: 'FRIDAY', estimate: 'Friday, allegedly.'),
   (label: 'PURCH.', estimate: 'After Procurement replies.'),
@@ -62,10 +77,16 @@ const _wedges = [
 ];
 
 class OfficePrankPage extends StatefulWidget {
-  const OfficePrankPage({super.key, required this.prank, this.random});
+  const OfficePrankPage({
+    super.key,
+    required this.prank,
+    this.random,
+    this.shakeListener,
+  });
 
   final OfficePrank prank;
   final math.Random? random;
+  final Future<VoidCallback?> Function(VoidCallback)? shakeListener;
 
   @override
   State<OfficePrankPage> createState() => _OfficePrankPageState();
@@ -76,11 +97,47 @@ class _OfficePrankPageState extends State<OfficePrankPage>
   late final _random = widget.random ?? math.Random();
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: Duration(milliseconds: _isDecision ? 1500 : 700),
   );
 
   int? _selected;
   bool _running = false;
+  bool _requestingShake = false;
+  bool _shakeUnavailable = false;
+  VoidCallback? _stopShake;
+
+  bool get _canOfferShake =>
+      _isDecision && (widget.shakeListener != null || shakeAvailable);
+
+  Future<void> _toggleShake() async {
+    if (_requestingShake) return;
+    final stop = _stopShake;
+    if (stop != null) {
+      stop();
+      setState(() => _stopShake = null);
+      return;
+    }
+    setState(() {
+      _requestingShake = true;
+      _shakeUnavailable = false;
+    });
+    final unsubscribe = await (widget.shakeListener ?? listenForShake)(() {
+      if (mounted &&
+          _stopShake != null &&
+          (ModalRoute.isCurrentOf(context) ?? true)) {
+        _run();
+      }
+    });
+    if (!mounted) {
+      unsubscribe?.call();
+      return;
+    }
+    setState(() {
+      _requestingShake = false;
+      _stopShake = unsubscribe;
+      _shakeUnavailable = unsubscribe == null;
+    });
+  }
 
   bool get _isDecision => widget.prank == OfficePrank.decision;
   int get _outcomeCount => _isDecision ? _decisions.length : _wedges.length + 1;
@@ -120,6 +177,7 @@ class _OfficePrankPageState extends State<OfficePrankPage>
 
   @override
   void dispose() {
+    _stopShake?.call();
     _motion.dispose();
     super.dispose();
   }
@@ -150,7 +208,9 @@ class _OfficePrankPageState extends State<OfficePrankPage>
               const SizedBox(height: 16),
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 246),
+                  constraints: BoxConstraints(
+                    maxWidth: _isDecision ? 330 : 246,
+                  ),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: ExcludeSemantics(
@@ -158,12 +218,14 @@ class _OfficePrankPageState extends State<OfficePrankPage>
                         animation: _motion,
                         builder: (_, child) {
                           if (_isDecision) {
-                            final angle = _running
-                                ? math.sin(_motion.value * math.pi * 5) *
-                                      (1 - _motion.value) *
-                                      0.20
-                                : 0.0;
-                            return Transform.rotate(angle: angle, child: child);
+                            return DecisionInstrument(
+                              progress: _running ? _motion.value : 1,
+                              revealed: result != null && !_running,
+                              face: _selected == null
+                                  ? null
+                                  : _dieFaces[_selected!],
+                              accent: colors.primary,
+                            );
                           }
                           return CustomPaint(
                             painter: _ScheduleBoardPainter(
@@ -173,12 +235,6 @@ class _OfficePrankPageState extends State<OfficePrankPage>
                             ),
                           );
                         },
-                        child: _isDecision
-                            ? _EightBall(
-                                accent: colors.primary,
-                                revealed: result != null && !_running,
-                              )
-                            : null,
                       ),
                     ),
                   ),
@@ -216,64 +272,44 @@ class _OfficePrankPageState extends State<OfficePrankPage>
                 ),
               ),
               const SizedBox(height: 12),
-              Text(prank.disclaimer, style: theme.textTheme.bodySmall),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EightBall extends StatelessWidget {
-  const _EightBall({required this.accent, required this.revealed});
-
-  final Color accent;
-  final bool revealed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: accent.withValues(alpha: 0.60), width: 2),
-          gradient: const RadialGradient(
-            center: Alignment(-0.50, -0.55),
-            radius: 0.95,
-            colors: [Color(0xff414850), Color(0xff181c21), Color(0xff040506)],
-            stops: [0, 0.40, 1],
-          ),
-        ),
-        child: Center(
-          child: Container(
-            width: 104,
-            height: 104,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: revealed
-                  ? const Color(0xff09141c)
-                  : const Color(0xffe7eadf),
-              border: Border.all(
-                color: revealed ? accent : const Color(0xff858a80),
-                width: 2,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: revealed
-                ? Icon(Icons.change_history, color: accent, size: 64)
-                : const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '8',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 58,
-                        fontWeight: FontWeight.w900,
-                      ),
+              if (_isDecision && result != null && !_running) ...[
+                Text(
+                  'CONFIDENCE: ADMINISTRATIVE',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_canOfferShake) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _requestingShake ? null : _toggleShake,
+                    icon: const Icon(Icons.vibration),
+                    label: Text(
+                      _requestingShake
+                          ? 'Waiting for motion permission…'
+                          : _stopShake == null
+                          ? 'Enable Shake'
+                          : 'Disable Shake',
                     ),
                   ),
+                ),
+                if (_shakeUnavailable || _stopShake != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _shakeUnavailable
+                          ? 'Motion is unavailable. Run Analysis still works.'
+                          : 'Shake your device or tap Run Analysis.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+              ],
+              Text(prank.disclaimer, style: theme.textTheme.bodySmall),
+            ],
           ),
         ),
       ),

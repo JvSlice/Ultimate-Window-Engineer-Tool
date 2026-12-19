@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.14
+
+Released: 2026-12-18
+
+Build: 15
+
+### Improved
+
+* Engineering Decision Advisor now looks like a lab instrument, with a tumbling die in blue liquid. Tap Run Analysis, or enable shake on a supported phone. The button works without motion access.
+
 ## v1.0.13
 
 Released: 2026-12-18
