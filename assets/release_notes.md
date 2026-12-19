@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.15
+
+Released: 2026-12-19
+
+Build: 16
+
+### Improved
+
+* Upgraded the Project Schedule Estimator under FUN? with a vintage office dartboard, animated dart flight and an impact reveal. Deadlines are still office satire, not real estimates.
+
 ## v1.0.14
 
 Released: 2026-12-18
