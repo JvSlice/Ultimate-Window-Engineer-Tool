@@ -115,6 +115,37 @@ void main() {
     },
   );
 
+  testWidgets('dart flies on a short phone viewport and reveals only once', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 667);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfficePrankPage(
+          prank: OfficePrank.schedule,
+          random: _FixedRandom(0),
+        ),
+      ),
+    );
+    final button = find.widgetWithText(OutlinedButton, 'Generate Estimate');
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(find.text(OfficePrank.schedule.working), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+    expect(find.text('Friday, allegedly.'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Friday, allegedly.'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('After Procurement replies.'), findsOneWidget);
+    expect(find.text('Friday, allegedly.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shake opt-in shares the button reveal and detaches on exit', (
     tester,
   ) async {
@@ -232,18 +263,22 @@ void main() {
     }
   });
 
-  test('release notes describe the 8 Ball upgrade and both earlier pranks', () {
+  test('release notes describe the dartboard and earlier prank upgrades', () {
     final releases = parseReleaseNotes(
       File('assets/release_notes.md').readAsStringSync(),
     );
-    expect(releases.first.version, 'v1.0.14');
-    expect(releases.first.buildNumber, '15');
+    expect(releases.first.version, 'v1.0.15');
+    expect(releases.first.buildNumber, '16');
     expect(
       releases.first.sections.single.entries.single,
-      contains('enable shake'),
+      contains('animated dart flight'),
     );
     expect(
       releases[1].sections.single.entries.single,
+      contains('enable shake'),
+    );
+    expect(
+      releases[2].sections.single.entries.single,
       contains('Project Schedule Estimator'),
     );
   });
