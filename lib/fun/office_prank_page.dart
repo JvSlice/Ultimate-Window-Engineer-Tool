@@ -407,6 +407,7 @@ class _ExcusePrinterPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: 'Roboto',
           fontSize: size,
           fontWeight: FontWeight.w800,
           color: color,
