@@ -20,6 +20,13 @@ enum OfficePrank {
     intro: 'A schedule forecast powered by one dart and zero project data.',
     working: 'Calculating the trajectory…',
     disclaimer: 'Office satire. Not a real estimate or commitment.',
+  ),
+  excuse(
+    title: 'Corporate Response Advisor',
+    action: 'Generate Excuse',
+    intro: 'Corporate excuse generator. All accountability has been deferred to the appropriate committee.',
+    working: 'Routing through seven levels of approval…',
+    disclaimer: 'Office satire. Not an actual corporate statement or advice.',
   );
 
   const OfficePrank({
@@ -75,6 +82,34 @@ const _wedges = [
   (label: 'TBD', estimate: 'Right after the meeting to schedule the meeting.'),
 ];
 
+// Fictional, deliberately absurd office excuses; never based on real company data.
+const _excuses = [
+  'The deliverable is currently experiencing an unscheduled alignment with next quarter.',
+  'We are waiting for the meeting minutes from the meeting that was scheduled to approve the meeting.',
+  'The scope is frozen. Unfortunately, it froze in a different shape.',
+  'The drawing is complete in every sense except the one that involves completing it.',
+  'Procurement is awaiting clarification on the clarification request.',
+  'The deadline was achievable before it was circulated for approval.',
+  'We have escalated the issue to a higher-resolution spreadsheet.',
+  'The project is on track. The track has been temporarily relocated.',
+  'The prototype passed all tests except the ones it was designed for.',
+  'The solution is pending a strategic realignment of our understanding of the problem.',
+  'We cannot confirm the revision until the revision to the revision has been revised.',
+  'Our deliverables are being prioritized in alphabetical order by urgency.',
+  'The action item is complete. The action itself remains a stretch goal.',
+  'The bandwidth is available, but it is allocated to discussing bandwidth.',
+  'The root cause has been identified as an insufficient number of root-cause meetings.',
+  'We are experiencing a temporary shortage of people who can authorize more people.',
+  'The numbers are accurate within the tolerance of executive expectations.',
+  'This has been moved to Phase Two, which is pending the definition of Phase One.',
+  'We have successfully optimized the process for generating additional processes.',
+  'The decision is fully supported by a slide deck that is still under construction.',
+  'We have achieved alignment on the fact that we are not aligned.',
+  'The schedule has been compressed to the point where it no longer occupies physical time.',
+  'The issue was closed administratively and remains wide open mechanically.',
+  'The compliance matrix is awaiting a compliance matrix for the compliance matrix.',
+];
+
 class OfficePrankPage extends StatefulWidget {
   const OfficePrankPage({
     super.key,
@@ -96,7 +131,9 @@ class _OfficePrankPageState extends State<OfficePrankPage>
   late final _random = widget.random ?? math.Random();
   late final _motion = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: _isDecision ? 1500 : 1350),
+    duration: Duration(
+      milliseconds: _isDecision ? 1500 : (_isExcuse ? 1100 : 1350),
+    ),
   );
 
   int? _selected;
@@ -139,12 +176,16 @@ class _OfficePrankPageState extends State<OfficePrankPage>
   }
 
   bool get _isDecision => widget.prank == OfficePrank.decision;
-  int get _outcomeCount => _isDecision ? _decisions.length : _wedges.length + 1;
+  bool get _isExcuse => widget.prank == OfficePrank.excuse;
+  int get _outcomeCount => _isDecision
+      ? _decisions.length
+      : (_isExcuse ? _excuses.length : _wedges.length + 1);
 
   String? get _result {
     final selected = _selected;
     if (selected == null) return null;
     if (_isDecision) return _decisions[selected];
+    if (_isExcuse) return _excuses[selected];
     if (selected == _wedges.length) return 'Yesterday.';
     return _wedges[selected].estimate;
   }
@@ -231,6 +272,15 @@ class _OfficePrankPageState extends State<OfficePrankPage>
                               accent: colors.primary,
                             );
                           }
+                          if (_isExcuse) {
+                            return CustomPaint(
+                              painter: _ExcusePrinterPainter(
+                                progress: _motion.value,
+                                hasResult: result != null,
+                                accent: colors.primary,
+                              ),
+                            );
+                          }
                           return RepaintBoundary(
                             child: CustomPaint(
                               painter: _ScheduleBoardPainter(
@@ -250,7 +300,9 @@ class _OfficePrankPageState extends State<OfficePrankPage>
               OutlinedButton.icon(
                 onPressed: _running ? null : _run,
                 icon: Icon(
-                  _isDecision ? Icons.science_outlined : Icons.my_location,
+                  _isDecision
+                      ? Icons.science_outlined
+                      : (_isExcuse ? Icons.print_outlined : Icons.my_location),
                 ),
                 label: Text(prank.action),
                 style: OutlinedButton.styleFrom(
@@ -281,6 +333,15 @@ class _OfficePrankPageState extends State<OfficePrankPage>
               if (_isDecision && result != null && !_running) ...[
                 Text(
                   'CONFIDENCE: ADMINISTRATIVE',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_isExcuse && result != null && !_running) ...[
+                Text(
+                  'APPROVAL STATUS: ADMINISTRATIVELY COMPLETE',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colors.primary,
                   ),
@@ -321,6 +382,196 @@ class _OfficePrankPageState extends State<OfficePrankPage>
       ),
     );
   }
+}
+
+/// A tiny bureaucratic memo printer: paper feeds out, then a stamp lands.
+class _ExcusePrinterPainter extends CustomPainter {
+  const _ExcusePrinterPainter({
+    required this.progress,
+    required this.hasResult,
+    required this.accent,
+  });
+
+  final double progress;
+  final bool hasResult;
+  final Color accent;
+
+  void _label(
+    Canvas canvas,
+    String text,
+    Offset center,
+    double size,
+    Color color,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          color: color,
+          letterSpacing: .4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
+    painter.dispose();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 320, size.height / 320);
+    final frame = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(4, 4, 312, 312),
+      const Radius.circular(13),
+    );
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff575c60), Color(0xff1c2225), Color(0xff353b3f)],
+        ).createShader(frame.outerRect),
+    );
+    final plate = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(21, 18, 278, 32),
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(plate, Paint()..color = const Color(0xff15191c));
+    _label(
+      canvas,
+      'DEPT. OF STRATEGIC DEFLECTION',
+      const Offset(160, 34),
+      12,
+      const Color(0xffdadcce),
+    );
+    for (final x in [29.0, 291.0]) {
+      for (final y in [62.0, 291.0]) {
+        canvas.drawCircle(
+          Offset(x, y),
+          4,
+          Paint()..color = const Color(0xff9a9a91),
+        );
+        canvas.drawLine(
+          Offset(x - 2.5, y + 1.5),
+          Offset(x + 2.5, y - 1.5),
+          Paint()
+            ..color = const Color(0xff494a45)
+            ..strokeWidth = 1.1,
+        );
+      }
+    }
+    final printer = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(37, 66, 246, 96),
+      const Radius.circular(9),
+    );
+    canvas.drawRRect(
+      printer,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xffd5d5c7), Color(0xff8f9389), Color(0xff595e58)],
+        ).createShader(printer.outerRect),
+    );
+    final screen = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(60, 81, 200, 39),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(screen, Paint()..color = const Color(0xff13231c));
+    _label(
+      canvas,
+      hasResult ? (progress < 1 ? 'PROCESSING...' : 'MEMO ISSUED') : 'STANDBY',
+      const Offset(160, 99),
+      14,
+      accent,
+    );
+    canvas.drawCircle(
+      const Offset(254, 75),
+      3,
+      Paint()..color = hasResult ? accent : const Color(0xff3e5446),
+    );
+    final feed = Curves.easeOutCubic.transform(
+      (progress / .78).clamp(0.0, 1.0),
+    );
+    canvas.save();
+    canvas.clipRect(const Rect.fromLTWH(45, 145, 230, 153));
+    if (hasResult) {
+      final paper = Rect.fromLTWH(66, 147 - 134 * (1 - feed), 188, 135);
+      canvas.drawRect(
+        paper.translate(3, 4),
+        Paint()..color = const Color(0x77000000),
+      );
+      canvas.drawRect(paper, Paint()..color = const Color(0xffeee9d7));
+      _label(
+        canvas,
+        'INTERNAL MEMORANDUM',
+        Offset(160, paper.top + 20),
+        11,
+        const Color(0xff3d4849),
+      );
+      for (var i = 0; i < 4; i++) {
+        final y = paper.top + 40 + i * 11;
+        canvas.drawLine(
+          Offset(85, y),
+          Offset(i == 3 ? 182 : 234, y),
+          Paint()
+            ..color = const Color(0xffa3a093)
+            ..strokeWidth = 1.5,
+        );
+      }
+      if (progress >= .78) {
+        final stamp = ((progress - .78) / .22).clamp(0.0, 1.0);
+        canvas.save();
+        canvas.translate(177, paper.top + 101);
+        canvas.rotate(-.13);
+        canvas.scale(1 + .45 * (1 - stamp));
+        final box = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-66, -15, 132, 30),
+          const Radius.circular(3),
+        );
+        final ink = const Color(0xff9d3934).withValues(alpha: stamp);
+        canvas.drawRRect(
+          box,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5,
+        );
+        _label(canvas, 'ACCOUNTABILITY', const Offset(0, -5), 9, ink);
+        _label(canvas, 'DEFERRED', const Offset(0, 6), 12, ink);
+        canvas.restore();
+      }
+    }
+    canvas.restore();
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(53, 137, 214, 12),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0xff171e1d),
+    );
+    _label(
+      canvas,
+      'FORM CA-42  •  REV TBD',
+      const Offset(160, 303),
+      10,
+      const Color(0xffd5d5c7),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ExcusePrinterPainter old) =>
+      old.progress != progress ||
+      old.hasResult != hasResult ||
+      old.accent != accent;
 }
 
 /// A shop-wall dartboard with six deadline sectors and a special bullseye.
