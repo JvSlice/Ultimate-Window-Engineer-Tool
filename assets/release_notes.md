@@ -1,5 +1,15 @@
 # Ultimate Window Engineer Release Notes
 
+## v1.0.16
+
+Released: 2026-12-21
+
+Build: 17
+
+### Added
+
+* Added the Corporate Response Advisor under FUN?, a corporate excuse generator with an animated memo printer and 24 ridiculous office responses. Office satire only.
+
 ## v1.0.15
 
 Released: 2026-12-19

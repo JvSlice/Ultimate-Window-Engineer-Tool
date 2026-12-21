@@ -26,7 +26,7 @@ class _FixedRandom implements math.Random {
 }
 
 void main() {
-  testWidgets('both tools open from FUN? on a phone; games remain', (
+  testWidgets('all office tools open from FUN? on a phone; games remain', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -146,6 +146,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('corporate memo animates, locks input, and does not repeat', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 667);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfficePrankPage(
+          prank: OfficePrank.excuse,
+          random: _FixedRandom(0),
+        ),
+      ),
+    );
+    final button = find.widgetWithText(OutlinedButton, 'Generate Excuse');
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(OfficePrank.excuse.working), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+    expect(find.textContaining('unscheduled alignment'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('unscheduled alignment'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('meeting minutes'), findsOneWidget);
+    expect(find.textContaining('unscheduled alignment'), findsNothing);
+    expect(find.text('Enable Shake'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('corporate memo honors reduced motion', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: OfficePrankPage(
+          prank: OfficePrank.excuse,
+          random: _FixedRandom(23),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Generate Excuse'));
+    await tester.pump();
+    expect(find.textContaining('compliance matrix'), findsOneWidget);
+    expect(find.text(OfficePrank.excuse.working), findsNothing);
+  });
+
   testWidgets('shake opt-in shares the button reveal and detaches on exit', (
     tester,
   ) async {
@@ -242,43 +293,51 @@ void main() {
     expect(find.text(OfficePrank.decision.working), findsNothing);
   });
 
-  test('search finds both tools with their joke names and labels them Fun', () {
-    final registry = buildSearchRegistry(AppThemeController());
-    final engine = MainMenuSearchEngine();
-    for (final (query, prank) in [
-      ('magic 8 ball', OfficePrank.decision),
-      ('deadline dartboard', OfficePrank.schedule),
-    ]) {
-      final hits = engine.buildHits(
-        query: query,
-        entries: registry,
-        onOpenEntry: (_) {},
-        onOpenConvertIt: () {},
-      );
-      expect(hits.first.title, prank.title);
-      expect(
-        registry.singleWhere((entry) => entry.title == prank.title).category,
-        'Fun',
-      );
-    }
-  });
+  test(
+    'search finds all office tools by their joke names and labels them Fun',
+    () {
+      final registry = buildSearchRegistry(AppThemeController());
+      final engine = MainMenuSearchEngine();
+      for (final (query, prank) in [
+        ('magic 8 ball', OfficePrank.decision),
+        ('deadline dartboard', OfficePrank.schedule),
+        ('corporate excuse generator', OfficePrank.excuse),
+      ]) {
+        final hits = engine.buildHits(
+          query: query,
+          entries: registry,
+          onOpenEntry: (_) {},
+          onOpenConvertIt: () {},
+        );
+        expect(hits.first.title, prank.title);
+        expect(
+          registry.singleWhere((entry) => entry.title == prank.title).category,
+          'Fun',
+        );
+      }
+    },
+  );
 
   test('release notes describe the dartboard and earlier prank upgrades', () {
     final releases = parseReleaseNotes(
       File('assets/release_notes.md').readAsStringSync(),
     );
-    expect(releases.first.version, 'v1.0.15');
-    expect(releases.first.buildNumber, '16');
+    expect(releases.first.version, 'v1.0.16');
+    expect(releases.first.buildNumber, '17');
     expect(
       releases.first.sections.single.entries.single,
-      contains('animated dart flight'),
+      contains('Corporate Response Advisor'),
     );
     expect(
       releases[1].sections.single.entries.single,
-      contains('enable shake'),
+      contains('animated dart flight'),
     );
     expect(
       releases[2].sections.single.entries.single,
+      contains('enable shake'),
+    );
+    expect(
+      releases[3].sections.single.entries.single,
       contains('Project Schedule Estimator'),
     );
   });

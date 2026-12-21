@@ -1142,6 +1142,19 @@ List<SearchEntry> buildSearchRegistry(AppThemeController themeController) {
       builder: (_) => const OfficePrankPage(prank: OfficePrank.schedule),
     ),
     SearchEntry(
+      title: OfficePrank.excuse.title,
+      category: 'Fun',
+      description: 'A corporate office satire excuse generator.',
+      tags: ['fun', 'satire', 'prank', 'excuse', 'corporate'],
+      aliases: [
+        'corporate excuse generator',
+        'excuse generator',
+        'office excuses',
+      ],
+      routeId: 'fun.corporate-response-advisor',
+      builder: (_) => const OfficePrankPage(prank: OfficePrank.excuse),
+    ),
+    SearchEntry(
       title: 'Settings',
       category: 'Tools',
       description: 'App settings and theme controls.',
